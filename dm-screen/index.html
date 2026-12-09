@@ -852,6 +852,8 @@
       customConditions: []
     };
 
+    let activeConditionDropdown = null;
+
     async function refreshUserCustomConditions() {
       if (!userState.authenticated || !userState.username) {
         userState.customConditions = [];
@@ -1310,7 +1312,11 @@
       }
     }
 
-    function renderPlayers() {
+    function renderPlayers(keepConditionDropdownOpen = false) {
+      const dropdownIndex = keepConditionDropdownOpen && activeConditionDropdown?.type === 'player'
+        ? activeConditionDropdown.index
+        : null;
+      closeConditionDropdown();
       const tbody = document.querySelector('#playerTable tbody');
       tbody.innerHTML = '';
       players.forEach((p, i) => {
@@ -1350,6 +1356,7 @@
       });
       bindConditionChips();
       installColumnResizers(document.getElementById('playerTable'));
+      if (dropdownIndex !== null) openConditionDropdown('player', dropdownIndex);
     }
 
     function addPlayer() {
@@ -1405,7 +1412,7 @@
       }
 
       players[idx].conditions = arr;
-      renderPlayers();
+      renderPlayers(true);
       renderInitiativeList();
       saveData();
     }
@@ -1424,7 +1431,11 @@
       saveData();
     }
 
-    function renderNPCs() {
+    function renderNPCs(keepConditionDropdownOpen = false) {
+      const dropdownIndex = keepConditionDropdownOpen && activeConditionDropdown?.type === 'npc'
+        ? activeConditionDropdown.index
+        : null;
+      closeConditionDropdown();
       const tbody = document.querySelector('#npcTable tbody');
       tbody.innerHTML = '';
       npcs.forEach((n, i) => {
@@ -1464,6 +1475,7 @@
       });
       bindConditionChips();
       installColumnResizers(document.getElementById('npcTable'));
+      if (dropdownIndex !== null) openConditionDropdown('npc', dropdownIndex);
     }
 
     function addNPC() {
@@ -1546,7 +1558,7 @@
       }
 
       npcs[idx].conditions = arr;
-      renderNPCs();
+      renderNPCs(true);
       renderInitiativeList();
       saveData();
     }
@@ -1599,7 +1611,45 @@
       });
     }
 
-    function toggleCondDropdown(type, idx) {
+    function positionConditionDropdown() {
+      if (!activeConditionDropdown) return;
+
+      const { menu, trigger } = activeConditionDropdown;
+      if (!menu.isConnected || !trigger.isConnected) {
+        closeConditionDropdown();
+        return;
+      }
+
+      const rect = trigger.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > window.innerHeight) {
+        closeConditionDropdown();
+        return;
+      }
+
+      const margin = 12;
+      const gap = 6;
+      const left = Math.max(margin, Math.min(rect.left, window.innerWidth - menu.offsetWidth - margin));
+      let top = rect.bottom + gap;
+      if (top + menu.offsetHeight > window.innerHeight - margin) {
+        top = rect.top - menu.offsetHeight - gap;
+      }
+      menu.style.left = `${left}px`;
+      menu.style.top = `${Math.max(margin, top)}px`;
+    }
+
+    function closeConditionDropdown() {
+      if (!activeConditionDropdown) return;
+
+      const { menu, parent } = activeConditionDropdown;
+      menu.style.display = 'none';
+      menu.style.position = 'absolute';
+      menu.style.left = '0';
+      menu.style.top = '';
+      if (parent?.isConnected) parent.appendChild(menu);
+      activeConditionDropdown = null;
+    }
+
+    function openConditionDropdown(type, idx) {
       const id = type === 'player' ? `player-cond-dropdown-${idx}` : `npc-cond-dropdown-${idx}`;
       const menu = document.getElementById(id);
       if (!menu) return;
@@ -1608,40 +1658,39 @@
       const trigger = container ? container.querySelector('button') : null;
       if (!trigger) return;
 
-      const isOpen = menu.style.display === 'block';
-
-      if (!isOpen) {
-        document.body.appendChild(menu);
-        const rect = trigger.getBoundingClientRect();
-        const left = Math.min(rect.left, window.innerWidth - menu.offsetWidth - 12);
-        const top = Math.min(rect.bottom + 6, window.innerHeight - menu.offsetHeight - 12);
-        menu.style.position = 'fixed';
-        menu.style.left = `${Math.max(12, left)}px`;
-        menu.style.top = `${Math.max(12, top)}px`;
-        menu.style.display = 'block';
-      } else {
-        menu.style.display = 'none';
+      if (activeConditionDropdown?.menu === menu) {
+        closeConditionDropdown();
+        return;
       }
 
-      setTimeout(() => {
-        document.addEventListener('mousedown', function handler(e) {
-          if (!menu.contains(e.target) && !trigger.contains(e.target)) {
-            menu.style.display = 'none';
-            document.removeEventListener('mousedown', handler);
-          }
-        });
-      }, 10);
-
-      menu.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-        cb.addEventListener('mousedown', function (e) { e.stopPropagation(); });
-        cb.addEventListener('click', function (e) { e.stopPropagation(); });
-      });
-
-      menu.querySelectorAll('label').forEach(label => {
-        label.addEventListener('mousedown', function (e) { e.stopPropagation(); });
-        label.addEventListener('click', function (e) { e.stopPropagation(); });
-      });
+      closeConditionDropdown();
+      const parent = menu.parentElement;
+      document.body.appendChild(menu);
+      menu.style.position = 'fixed';
+      menu.style.display = 'block';
+      activeConditionDropdown = { type, index: idx, menu, trigger, parent };
+      positionConditionDropdown();
     }
+
+    function toggleCondDropdown(type, idx) {
+      const id = type === 'player' ? `player-cond-dropdown-${idx}` : `npc-cond-dropdown-${idx}`;
+      const menu = document.getElementById(id);
+      if (activeConditionDropdown?.menu === menu) {
+        closeConditionDropdown();
+      } else {
+        openConditionDropdown(type, idx);
+      }
+    }
+
+    document.addEventListener('mousedown', event => {
+      if (activeConditionDropdown
+        && !activeConditionDropdown.menu.contains(event.target)
+        && !activeConditionDropdown.trigger.contains(event.target)) {
+        closeConditionDropdown();
+      }
+    });
+    window.addEventListener('scroll', positionConditionDropdown, true);
+    window.addEventListener('resize', positionConditionDropdown);
 
     document.getElementById('campaign-select').addEventListener('change', () => {
       saveData();
