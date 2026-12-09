@@ -1343,7 +1343,7 @@
                 ${buildConditionOptions().map(cond => `
                   <label style='display:flex; align-items:center; gap:6px; padding:1px 8px; margin:0; min-height:18px; line-height:1.1;'><input type='checkbox' value='${cond}' ${Array.isArray(p.conditions) && p.conditions.includes(cond) ? 'checked' : ''} onchange='togglePlayerCond(${i}, this.value, this.checked)'> ${cond}</label>
                 `).join('')}
-                <label style='display:flex; align-items:center; gap:6px; padding:1px 8px; margin:0; min-height:18px; line-height:1.1;'><input type='checkbox' value='Other' ${Array.isArray(p.conditions) && p.conditions.some(c => !buildConditionOptions().includes(c)) ? 'checked' : ''} onchange='togglePlayerCond(${i}, "Other", this.checked)'> Other...</label>
+                <label style='display:flex; align-items:center; gap:6px; padding:1px 8px; margin:0; min-height:18px; line-height:1.1;'><input type='checkbox' value='Test' ${Array.isArray(p.conditions) && p.conditions.some(c => !buildConditionOptions().includes(c)) ? 'checked' : ''} onchange='togglePlayerCond(${i}, "Other", this.checked)'> Other...</label>
               </div>
               <input type="text" id="player-cond-other-${i}" style="width:90%; margin-top:2px; display:${showCustomInput ? 'block' : 'none'}" value="${escapeHtml(conditions.filter(c => !builtinConditions.includes(c)).join(', '))}" placeholder="Custom condition(s), comma separated" onkeydown="if(event.key==='Enter'){event.preventDefault(); updatePlayerOtherCondition(${i}, this.value); this.blur();}" onchange="updatePlayerOtherCondition(${i}, this.value)">
               <div style="margin-top:2px; color:var(--ink); font-size:0.95em; line-height:1.4;">${conditionMarkup}</div>
@@ -1618,7 +1618,7 @@
       if (!menu.isConnected || !trigger.isConnected) {
         closeConditionDropdown();
         return;
-      }
+      }g
 
       const rect = trigger.getBoundingClientRect();
       if (rect.bottom < 0 || rect.top > window.innerHeight) {
